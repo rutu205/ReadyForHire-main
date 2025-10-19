@@ -1,0 +1,44 @@
+# ----------------------------------------------------------------
+# --- Environment Variables ---
+# CRITICAL: Ignores all .env files in any folder (root, backend, etc.)
+# This protects your API keys.
+.env
+.env.*
+*.local
+
+# ----------------------------------------------------------------
+# --- Dependencies ---
+# Ignores all node_modules folders
+node_modules/
+
+# ----------------------------------------------------------------
+# --- Build Output ---
+# Ignores compiled code from Vite/React
+dist/
+dist-ssr/
+
+# ----------------------------------------------------------------
+# --- Logs ---
+# Ignores all log files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ----------------------------------------------------------------
+# --- IDE & System Files ---
+# Ignores system and editor-specific files
+.DS_Store
+.idea/
+.vscode/
+# Keep VS Code extensions recommendations
+!.vscode/extensions.json
+
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
