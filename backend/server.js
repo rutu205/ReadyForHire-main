@@ -17,7 +17,8 @@ const express = require("express");
 const cors = require("cors");
 const resumeRoutes = require('./api/resume');
 const quizRoutes = require('./api/quiz');
-
+const essayRoutes = require('./api/essay');
+const dashboardRoutes = require('./api/dashboard');
 // --- 3. INITIALIZE EXPRESS APP ---
 const app = express();
 
@@ -30,7 +31,8 @@ app.use(express.json());
 // Tell the app to use your route files.
 app.use("/api/resume", resumeRoutes);
 app.use("/api/quiz", quizRoutes);
-
+app.use("/api/essay", essayRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 // --- 6. TEST ROUTE ---
 app.get("/", (req, res) => {
   res.send("Backend server is running successfully 🚀");

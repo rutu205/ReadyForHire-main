@@ -36,26 +36,50 @@ interface AnalysisResult {
   }[];
 }
 
+// --- 3. CREATE THE DEFAULT/FALLBACK DASHBOARD CONTENT ---
+const defaultAnalysis: AnalysisResult = {
+  jobRole: "General Technologist",
+  careerInsight: "There was an issue generating your custom report. Based on your interest in this quiz, here is a general roadmap for starting a career in tech.",
+  keyStrengths: ["Curiosity", "Problem-Solving", "Adaptability", "Eagerness to Learn"],
+  roadmap: [
+    { step: 1, title: "Learn Basics: HTML, CSS, JavaScript", description: "These are the foundational technologies of the web. HTML structures content, CSS styles it, and JavaScript adds interactivity." },
+    { step: 2, title: "Pick a Path: Frontend or Backend", description: "Decide if you enjoy building visual interfaces (Frontend with React) or working with data and servers (Backend with Node.js)." },
+    { step: 3, title: "Build Your First Projects", description: "The best way to learn is by building. Create a personal portfolio or a simple to-do list app to solidify your skills." }
+  ],
+  projects: [
+    { title: "Personal Portfolio Website", description: "A simple, one-page website to introduce yourself and showcase your projects. A must-have for any tech professional.", tags: ["HTML", "CSS", "JavaScript"] },
+    { title: "Simple To-Do List App", description: "A classic beginner project that teaches you how to handle user input, manage a list of items (state), and update the UI.", tags: ["JavaScript", "React", "State"] }
+  ],
+  resources: [
+    { title: "Responsive Web Design Certification", platform: "freeCodeCamp" },
+    { title: "JavaScript Algorithms and Data Structures", platform: "freeCodeCamp" },
+    { title: "The Odin Project", platform: "theodinproject.com" }
+  ]
+};
+
 export default function PersonalityQuiz() {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
   
-  // --- 3. ADD NEW STATES FOR API DATA ---
+  // --- 4. ADD NEW STATES ---
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isDefault, setIsDefault] = useState(false); // To track if we're showing default data
 
   const handleAnswer = (questionId: number, answer: string) => {
     setAnswers({ ...answers, [questionId]: answer });
   };
 
-  // --- 4. UPDATE HANDLESUBMIT TO CALL THE API ---
+  // --- 5. CORRECTED HANDLESUBMIT FUNCTION ---
+  // I have removed the duplicate code that was causing a syntax error.
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (Object.keys(answers).length !== questions.length) return;
 
     setIsLoading(true);
     setError(null);
+    setIsDefault(false); 
 
     try {
       const response = await fetch('http://localhost:5001/api/quiz/analyze', {
@@ -68,29 +92,53 @@ export default function PersonalityQuiz() {
 
       if (!response.ok) {
         const errData = await response.json();
+        // This will throw the 404 error you are seeing
         throw new Error(errData.error || 'Failed to get analysis');
       }
 
+      // This code will not run if the API key fails
       const data = await response.json();
       setAnalysis(data.analysis);
-      
-      // Save result to local storage for the dashboard
       localStorage.setItem('personalityQuizResult', JSON.stringify(data.analysis));
-
       setSubmitted(true);
+
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An unknown error occurred');
+      // --- THIS IS THE FALLBACK ---
+      // When the 'throw new Error' above happens, this 'catch' block will run
+      const errorMsg = err instanceof Error ? err.message : 'An unknown error occurred';
+      console.error("Quiz analysis failed, showing default dashboard:", errorMsg);
+      setError(errorMsg);
+      setAnalysis(defaultAnalysis); // <-- LOADS THE DEFAULT DASHBOARD
+      setIsDefault(true); 
+      setSubmitted(true); // <-- SHOWS THE DASHBOARD PAGE
+      localStorage.setItem('personalityQuizResult', JSON.stringify(defaultAnalysis)); 
     } finally {
       setIsLoading(false);
     }
   };
+  // --- END OF CORRECTED FUNCTION ---
 
-  // --- 5. THIS IS THE NEW DYNAMIC RESULTS PAGE ---
+  // --- 6. DYNAMIC RESULTS PAGE (NOW WITH NOTIFICATION) ---
   if (submitted && analysis) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 py-12">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-white rounded-2xl shadow-xl p-8">
+            
+            {/* --- NEW: NOTIFICATION BLOCK --- */}
+            {isDefault && (
+              <div className="mb-6 p-4 bg-orange-100 text-orange-700 rounded-lg flex items-start">
+                <AlertTriangle className="h-5 w-5 mr-3 flex-shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-bold">Analysis Failed</strong>
+                  <p>There was an issue generating your custom report. Showing a default career roadmap instead.</p>
+                  {/* This will show the 404 error message */}
+                  <p className="text-xs mt-1">Error: {error}</p>
+                </div>
+              </div>
+            )}
+            {/* --- END NOTIFICATION BLOCK --- */}
+
             <div className="flex items-center justify-center mb-6">
               <CheckCircle className="h-16 w-16 text-green-600" />
             </div>
@@ -98,7 +146,7 @@ export default function PersonalityQuiz() {
               Your Recommended Career Role
             </h2>
 
-            {/* --- Dynamic Role & Insight --- */}
+            {/* Dynamic Role & Insight */}
             <div className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-xl p-6 mb-8 border-2 border-blue-200">
               <h3 className="text-2xl font-bold text-blue-900 mb-3">{analysis.jobRole}</h3>
               <div className="mb-4">
@@ -106,7 +154,7 @@ export default function PersonalityQuiz() {
                 <p className="text-gray-700 mb-3">{analysis.careerInsight}</p>
               </div>
 
-              {/* --- Dynamic Strengths --- */}
+              {/* Dynamic Strengths */}
               <div>
                 <h4 className="font-semibold text-gray-900 mb-3">Your Key Strengths:</h4>
                 <div className="flex flex-wrap gap-2">
@@ -119,7 +167,9 @@ export default function PersonalityQuiz() {
               </div>
             </div>
 
-            {/* --- Dynamic Roadmap --- */}
+            {/* ... (Rest of your dynamic dashboard JSX is here and it's correct) ... */}
+            
+            {/* Dynamic Roadmap */}
             <div className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-4">Beginner Roadmap</h3>
               <div className="space-y-4">
@@ -139,7 +189,7 @@ export default function PersonalityQuiz() {
               </div>
             </div>
 
-            {/* --- Dynamic Projects --- */}
+            {/* Dynamic Projects */}
             <div className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-4">Sample Beginner Projects</h3>
               <div className="grid md:grid-cols-2 gap-6">
@@ -159,7 +209,7 @@ export default function PersonalityQuiz() {
               </div>
             </div>
 
-            {/* --- Dynamic Resources --- */}
+            {/* Dynamic Resources */}
             <div className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-4">Learning Resources</h3>
               <div className="grid md:grid-cols-3 gap-4">
@@ -178,7 +228,7 @@ export default function PersonalityQuiz() {
               </div>
             </div>
             
-            {/* --- Static Content (Goal Tracker, etc.) --- */}
+            {/* Static Content (Goal Tracker, etc.) */}
             <div className="mb-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-4 flex items-center">
                 <Target className="h-7 w-7 text-orange-600 mr-2" />
@@ -221,7 +271,7 @@ export default function PersonalityQuiz() {
     );
   }
 
-  // --- 6. THIS IS THE QUIZ PAGE (Now with loading/error states) ---
+  // --- 7. QUIZ PAGE (Now with error display) ---
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50 py-12">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -256,8 +306,8 @@ export default function PersonalityQuiz() {
               </div>
             ))}
 
-            {/* --- Error Message Display --- */}
-            {error && (
+            {/* Error Message Display (if it fails before submitting) */}
+            {error && !isDefault && (
               <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg flex items-center">
                 <AlertTriangle className="h-5 w-5 mr-3" />
                 <span><strong>Error:</strong> {error}</span>
